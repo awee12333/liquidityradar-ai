@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiquidityRadar</title>
+  <style>
+    :root {
+      --bg: #050A05;
+      --surf: #0D120D;
+      --surf-2: #121A12;
+      --surf-3: #162116;
+      --primary: #22C55E;
+      --primary-soft: rgba(34, 197, 94, 0.14);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --border: rgba(255,255,255,0.08);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --info: #3B82F6;
+      --shadow: 0 16px 40px rgba(0,0,0,0.35);
+      --radius: 12px;
+      --radius-sm: 10px;
+      --sidebar: 240px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
+    body { min-height: 100vh; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: var(--sidebar);
+      background: linear-gradient(180deg, rgba(13,18,13,0.96), rgba(10,15,10,0.98));
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      padding: 8px 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top left, rgba(34,197,94,0.35), rgba(34,197,94,0.08));
+      border: 1px solid rgba(34,197,94,0.25);
+      color: var(--primary);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+    .brand h1 {
+      font-size: 22px;
+      margin: 0 0 6px;
+      letter-spacing: -0.03em;
+    }
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-left: 3px solid transparent;
+      border-radius: 10px;
+      text-align: left;
+      padding: 12px 12px 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: .15s ease;
+    }
+    .nav button:hover,
+    .nav button:focus-visible {
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      outline: none;
+    }
+    .nav button.active {
+      background: rgba(34,197,94,0.10);
+      color: var(--primary);
+      border-color: rgba(34,197,94,0.15);
+      border-left-color: var(--primary);
+    }
+    .icon {
+      width: 16px;
+      text-align: center;
+      opacity: 0.85;
+      flex: 0 0 16px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      background: var(--surf);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .footer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 rgba(34,197,94,0.5);
+      animation: pulse 1.7s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+      100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+    }
+    .agent-mini {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      font-size: 12px;
+    }
+    .agent-mini:first-of-type { border-top: none; }
+    .agent-mini span:last-child { color: var(--muted); }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 32px;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+    .hero h2 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      letter-spacing: -0.04em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .control,
+    .chip,
+    .ghost-btn,
+    .primary-btn {
+      background: var(--surf);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .control select,
+    .control input {
+      background: transparent;
+      color: inherit;
+      border: none;
+      outline: none;
+      min-width: 110px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .primary-btn {
+      background: rgba(34,197,94,0.12);
+      color: var(--primary);
+      border-color: rgba(34,197,94,0.24);
+      font-weight: 700;
+    }
+    .ghost-btn:hover, .primary-btn:hover { filter: brightness(1.08); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(13,18,13,0.96), rgba(11,15,11,0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .metric-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .metric-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 8px;
+    }
+    .metric-delta {
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .section-head h3 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .section-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    thead th {
+      text-align: left;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+    .success { background: rgba(34,197,94,0.12); color: var(--primary); border-color: rgba(34,197,94,0.18); }
+    .warning { background: rgba(245,158,11,0.12); color: var(--warning); border-color: rgba(245,158,11,0.18); }
+    .danger { background: rgba(239,68,68,0.12); color: var(--danger); border-color: rgba(239,68,68,0.18); }
+    .info { background: rgba(59,130,246,0.12); color: var(--info); border-color: rgba(59,130,246,0.18); }
+
+    .mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mini-item {
+      padding: 12px 0;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .mini-item:first-child { border-top: none; padding-top: 0; }
+    .mini-item strong { display: block; margin-bottom: 6px; }
+    .mini-item p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    .depth-wrap {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 16px;
+    }
+    .depth-chart {
+      position: relative;
+      height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0/100% 25%,
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0/10% 100%,
+        radial-gradient(circle at 50% 50%, rgba(34,197,94,0.05), transparent 60%),
+        var(--surf-2);
+      border: 1px solid var(--border);
+    }
+    .depth-center-line {
+      position: absolute;
+      left: 50%; top: 0; bottom: 0;
+      width: 1px;
+      background: rgba(255,255,255,0.10);
+    }
+    .depth-label {
+      position: absolute;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .depth-bar {
+      position: absolute;
+      height: 18px;
+      border-radius: 6px;
+      opacity: 0.9;
+    }
+    .depth-bar.bid {
+      right: 50%;
+      background: linear-gradient(90deg, rgba(34,197,94,0.12), rgba(34,197,94,0.75));
+      box-shadow: inset 0 0 0 1px rgba(34,197,94,0.16);
+    }
+    .depth-bar.ask {
+      left: 50%;
+      background: linear-gradient(90deg, rgba(239,68,68,0.75), rgba(239,68,68,0.12));
+      box-shadow: inset 0 0 0 1px rgba(239,68,68,0.16);
+    }
+    .heat-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+    .heat-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px;
+      font-size: 11px;
+      color: rgba(248,250,252,0.92);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .alerts-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .alert-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid transparent;
+      border-radius: 12px;
+      padding: 14px 14px 14px 16px;
+      background: rgba(255,255,255,0.02);
+    }
+    .alert-item.danger { border-left-color: var(--danger); }
+    .alert-item.warning { border-left-color: var(--warning); }
+    .alert-item.info { border-left-color: var(--info); }
+    .alert-item .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .alert-item h4 {
+      margin: 0;
+      font-size: 14px;
+    }
+    .alert-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .route-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .route-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: rgba(255,255,255,0.02);
+    }
+    .route-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .route-path {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .score-bar {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .score-bar > span {
+      position: absolute;
+      inset: 0 auto 0 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(34,197,94,0.55), rgba(34,197,94,1));
+    }
+    .route-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .history-chart {
+      position: relative;
+      height: 320px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0/100% 20%,
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px) 0 0/12.5% 100%,
+        var(--surf-2);
+      overflow: hidden;
+    }
+    .history-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .axis-note {
+      position: absolute;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .table-scroll {
+      overflow: auto;
+    }
+    .muted { color: var(--muted); }
+    .up { color: var(--success); }
+    .down { color: var(--danger); }
+    .mono { font-family: var(--mono); }
+    .tiny { font-size: 11px; }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 1200px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .depth-wrap { grid-template-columns: 1fr; }
+      .route-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .app { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+      }
+      .main { padding: 20px; }
+      .topbar { flex-direction: column; }
+      .toolbar { justify-content: flex-start; }
+      .metrics, .grid-3 { grid-template-columns: 1fr; }
+      .heat-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Sidebar Navigation">
+      <div class="brand">
+        <div class="brand-mark">LR</div>
+        <h1>LiquidityRadar</h1>
+        <p>Real-time liquidity intelligence for agent execution across EVM venues and Solana routes.</p>
+      </div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="active" data-page="board"><span class="icon">▦</span><span>Liquidity Board</span></button>
+        <button data-page="depth"><span class="icon">◫</span><span>Depth Map</span></button>
+        <button data-page="alerts"><span class="icon">⚠</span><span>Fragility Alerts</span></button>
+        <button data-page="routes"><span class="icon">⇄</span><span>Route Quality</span></button>
+        <button data-page="history"><span class="icon">◷</span><span>Historical Analysis</span></button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="footer-top">
+          <span>7 active agents</span>
+          <span class="pulse" aria-hidden="true"></span>
+        </div>
+        <div class="agent-mini"><span>Depth Scanner</span><span>healthy</span></div>
+        <div class="agent-mini"><span>Fragility Detector</span><span>1 escalated</span></div>
+        <div class="agent-mini"><span>Route Scorer</span><span>3.1k eval/hr</span></div>
+        <div class="agent-mini"><span>Historical Analyst</span><span>18M tok/day</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="hero">
+          <h2 id="page-title">Liquidity Board</h2>
+          <p id="page-description">Monitor venue-level depth, spread quality, slippage bands, and execution readiness with agent-generated insights refreshed every 30 seconds.</p>
+        </div>
+        <div class="toolbar" aria-label="Controls">
+          <div class="chip"><span class="pulse"></span><span id="refresh-indicator">Live refresh: 00:00 ago</span></div>
+          <label class="control">Chain
+            <select id="chainFilter" aria-label="Chain filter">
+              <option value="all">All chains</option>
+              <option value="Ethereum">Ethereum</option>
+              <option value="Arbitrum">Arbitrum</option>
+              <option value="Base">Base</option>
+              <option value="Solana">Solana</option>
+            </select>
+          </label>
+          <button class="ghost-btn" id="simulateBtn">Simulate Update</button>
+          <button class="primary-btn">Export Snapshot</button>
+        </div>
+      </div>
+
+      <section class="metrics" aria-label="Global Metrics">
+        <div class="card">
+          <div class="metric-label">Total Observable Liquidity</div>
+          <div class="metric-value" id="metricLiquidity">$428.6M</div>
+          <div class="metric-delta"><span class="badge success">+4.2% 24h</span><span class="muted">Cross-chain aggregate</span></div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Median Effective Spread</div>
+          <div class="metric-value" id="metricSpread">11.8 bps</div>
+          <div class="metric-delta"><span class="badge warning">+1.1 bps</span><span class="muted">Above 7d median</span></div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Fragility Incidents</div>
+          <div class="metric-value" id="metricFragility">6</div>
+          <div class="metric-delta"><span class="badge danger">2 critical</span><span class="muted">Concentrated around long tail pairs</span></div>
+        </div>
+        <div class="card">
+          <div class="metric-label">Agent Completion Rate</div>
+          <div class="metric-value" id="metricUptime">99.7%</div>
+          <div class="metric-delta"><span class="badge success">Within SLO</span><span class="muted">7-agent orchestration healthy</span></div>
+        </div>
+      </section>
+
+      <section id="page-board" class="page active" aria-labelledby="page-title">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h3>Venue Liquidity Board</h3>
+                <p>Primary operator view with route readiness, depth concentration, and slippage intelligence.</p>
+              </div>
+              <div class="legend">
+                <span><i class="swatch" style="background: var(--primary)"></i> healthy</span>
+                <span><i class="swatch" style="background: var(--warning)"></i> watch</span>
+                <span><i class="swatch" style="background: var(--danger)"></i> fragile</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table aria-label="Liquidity Board Table">
+                <thead>
+                  <tr>
+                    <th>Pair</th>
+                    <th>Chain</th>
+                    <th>Venue</th>
+                    <th>TVL</th>
+                    <th>Spread</th>
+                    <th>$100k Slip</th>
+                    <th>Depth ±1%</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="liquidityTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h3>Agent Insight Stream</h3>
+                <p>Condensed execution notes generated by the specialized agent network.</p>
+              </div>
+            </div>
+            <div class="mini-list" id="insightList"></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="section-head"><div><h3>Concentration Risk</h3><p>Top venues by depth dependency</p></div></div>
+            <div class="mini-list" id="concentrationList"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Slippage Bands</h3><p>Projected execution impact by notional size</p></div></div>
+            <div class="mini-list" id="slippageList"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Operational Readiness</h3><p>Routing and wallet delegation posture</p></div></div>
+            <div class="mini-list" id="opsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-depth" class="page" aria-labelledby="page-title">
+        <div class="depth-wrap">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h3>Depth Map Visualization</h3>
+                <p>Bid and ask liquidity pockets around mid-market for the most active route cluster.</p>
+              </div>
+              <div class="legend">
+                <span><i class="swatch" style="background: rgba(34,197,94,0.8)"></i> bids</span>
+                <span><i class="swatch" style="background: rgba(239,68,68,0.8)"></i> asks</span>
+              </div>
+            </div>
+            <div class="depth-chart" id="depthChart" aria-label="Depth Map Chart" role="img">
+              <div class="depth-center-line"></div>
+              <div class="depth-label" style="left:calc(50% - 48px); top:8px;">mid price</div>
+              <div class="depth-label" style="left:10px; bottom:8px;">deeper bids</div>
+              <div class="depth-label" style="right:10px; bottom:8px;">deeper asks</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h3>Venue Heat Matrix</h3>
+                <p>Relative liquidity resilience by venue and pair cluster.</p>
+              </div>
+            </div>
+            <div class="heat-grid" id="heatGrid"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <div class="section-head"><div><h3>Depth Summary</h3><p>Best executable ladders identified by Depth Scanner.</p></div></div>
+            <div class="table-scroll">
+              <table aria-label="Depth Summary Table">
+                <thead>
+                  <tr>
+                    <th>Cluster</th>
+                    <th>Mid</th>
+                    <th>Bids</th>
+                    <th>Asks</th>
+                    <th>Imbalance</th>
+                    <th>Alert</th>
+                  </tr>
+                </thead>
+                <tbody id="depthTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Depth Notes</h3><p>Machine-generated observations on liquidity walls and gaps.</p></div></div>
+            <div class="mini-list" id="depthNotes"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-alerts" class="page" aria-labelledby="page-title">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head"><div><h3>Fragility Alerts Feed</h3><p>Near-real-time venue instability, concentration, and slippage anomaly alerts.</p></div></div>
+            <div class="alerts-feed" id="alertsFeed"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Escalation Queue</h3><p>Actions proposed by Alert Agent for operator or autonomous route handling.</p></div></div>
+            <div class="mini-list" id="escalationList"></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="section-head"><div><h3>Trigger Sources</h3><p>Primary causes over rolling 24h window</p></div></div>
+            <div class="mini-list" id="triggerList"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Impact Radius</h3><p>Pairs and venues exposed per incident class</p></div></div>
+            <div class="mini-list" id="impactList"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Response SLA</h3><p>Alert handling performance by severity</p></div></div>
+            <div class="mini-list" id="slaList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-routes" class="page" aria-labelledby="page-title">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head"><div><h3>Route Quality Ranking</h3><p>Execution paths scored on price impact, reliability, depth, and fragmentation.</p></div></div>
+            <div class="route-rail" id="routeRail"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Route Breakdown</h3><p>Composite quality components derived from Route Scorer and Venue Ranker.</p></div></div>
+            <div class="table-scroll">
+              <table aria-label="Route Breakdown Table">
+                <thead>
+                  <tr>
+                    <th>Route</th>
+                    <th>Score</th>
+                    <th>Latency</th>
+                    <th>Reliability</th>
+                    <th>Slip</th>
+                    <th>Agent Call</th>
+                  </tr>
+                </thead>
+                <tbody id="routeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="section-head"><div><h3>Venue Ranking</h3><p>Best routing endpoints by consistency</p></div></div>
+            <div class="mini-list" id="venueRankList"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Failure Modes</h3><p>Most common route degradations</p></div></div>
+            <div class="mini-list" id="failureModes"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Smart Router Guidance</h3><p>Actionable operator and agent recommendations</p></div></div>
+            <div class="mini-list" id="routerGuidance"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-history" class="page" aria-labelledby="page-title">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head"><div><h3>Historical Liquidity Quality</h3><p>Rolling 14-day quality index normalized across major execution venues.</p></div></div>
+            <div class="history-chart" aria-label="Historical Analysis Chart">
+              <svg class="history-svg" id="historySvg" viewBox="0 0 900 320" preserveAspectRatio="none"></svg>
+              <div class="axis-note" style="left:10px; top:8px;">score</div>
+              <div class="axis-note" style="right:10px; bottom:8px;">14 days</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Historical Analyst Notes</h3><p>Context on recurring fragility, spread expansion, and routing stability.</p></div></div>
+            <div class="mini-list" id="historyNotes"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="card">
+            <div class="section-head"><div><h3>Daily Quality Ledger</h3><p>Time-series summary for auditing and model review.</p></div></div>
+            <div class="table-scroll">
+              <table aria-label="Historical Ledger Table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Quality Index</th>
+                    <th>Spread</th>
+                    <th>Fragility Events</th>
+                    <th>Win Route</th>
+                    <th>Comment</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-head"><div><h3>Comparative Trends</h3><p>Chain-by-chain observations over the same sampling window.</p></div></div>
+            <div class="mini-list" id="trendList"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        <span>Runtime: event-driven multi-agent orchestration • Chain support: EVM-compatible chains + Solana • Data cadence: 30s polling simulation</span>
+        <span class="mono">Model mix: mimo-v2.5 / mimo-v2.5pro</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const pageMeta = {
+      board: {
+        title: 'Liquidity Board',
+        description: 'Monitor venue-level depth, spread quality, slippage bands, and execution readiness with agent-generated insights refreshed every 30 seconds.'
+      },
+      depth: {
+        title: 'Depth Map',
+        description: 'Inspect bid/ask concentration around the mid, identify liquidity walls, and detect imbalance pockets before routing size hits the market.'
+      },
+      alerts: {
+        title: 'Fragility Alerts',
+        description: 'Review machine-prioritized fragility incidents, venue instability, concentration shocks, and recommended response actions.'
+      },
+      routes: {
+        title: 'Route Quality',
+        description: 'Compare execution paths by latency, slippage, reliability, and venue fragmentation to pick the safest route under current conditions.'
+      },
+      history: {
+        title: 'Historical Analysis',
+        description: 'Analyze 14-day liquidity quality trends, spread drift, and recurring fragility patterns detected across chains and venues.'
+      }
+    };
+
+    const liquidityRows = [
+      { pair: 'ETH/USDC', chain: 'Ethereum', venue: 'Uniswap v3', tvl: '$84.3M', spread: '4.1 bps', slip: '8.6 bps', depth: '$31.2M', status: 'healthy', statusClass: 'success' },
+      { pair: 'WBTC/USDC', chain: 'Ethereum', venue: 'Curve', tvl: '$51.7M', spread: '7.9 bps', slip: '12.4 bps', depth: '$18.6M', status: 'watch', statusClass: 'warning' },
+      { pair: 'SOL/USDC', chain: 'Solana', venue: 'Orca', tvl: '$42.8M', spread: '5.2 bps', slip: '9.1 bps', depth: '$24.4M', status: 'healthy', statusClass: 'success' },
+      { pair: 'ARB/USDC', chain: 'Arbitrum', venue: 'Camelot', tvl: '$19.4M', spread: '14.3 bps', slip: '27.8 bps', depth: '$5.8M', status: 'fragile', statusClass: 'danger' },
+      { pair: 'cbBTC/USDC', chain: 'Base', venue: 'Aerodrome', tvl: '$28.6M', spread: '9.7 bps', slip: '16.2 bps', depth: '$10.3M', status: 'watch', statusClass: 'warning' },
+      { pair: 'ETH/DAI', chain: 'Ethereum', venue: 'Balancer', tvl: '$33.2M', spread: '6.4 bps', slip: '11.2 bps', depth: '$14.1M', status: 'healthy', statusClass: 'success' },
+      { pair: 'JUP/USDC', chain: 'Solana', venue: 'Meteora', tvl: '$11.9M', spread: '18.5 bps', slip: '31.1 bps', depth: '$3.2M', status: 'fragile', statusClass: 'danger' },
+      { pair: 'OP/USDC', chain: 'Base', venue: 'Aerodrome', tvl: '$16.5M', spread: '12.1 bps', slip: '21.5 bps', depth: '$6.7M', status: 'watch', statusClass: 'warning' }
+    ];
+
+    const insights = [
+      ['Depth Scanner', 'ETH/USDC on Uniswap v3 remains the deepest executable pool with minimal imbalance inside the ±0.5% band.'],
+      ['Fragility Detector', 'ARB/USDC on Camelot shows a sharp concentration dependency on two LP wallets controlling 41% of near-touch liquidity.'],
+      ['Route Scorer', 'The best composite route for $250k SOL to USDC remains Orca → Phoenix fallback, preserving low slip under current venue latency.'],
+      ['Slippage Predictor', 'JUP/USDC projected slippage increases non-linearly beyond $75k, suggesting smart order slicing for any medium-sized execution.'],
+      ['Venue Ranker', 'Balancer ETH/DAI has improved consistency over the last 48h despite lower headline TVL than the top Uniswap route.']
+    ];
+
+    const concentrationRisk = [
+      ['Camelot ARB/USDC', '67% of depth is concentrated in the top 3 LPs. Small withdrawals could widen spread by 30–40%.'],
+      ['Meteora JUP/USDC', 'Liquidity walls are shallow and uneven, with a pronounced ask-side vacuum above +0.8%.'],
+      ['Aerodrome OP/USDC', 'Routing quality declines quickly if the primary pool is bypassed, indicating weak venue redundancy.']
+    ];
+
+    const slippageBands = [
+      ['$25k notional', 'Cross-chain median slippage stays inside 4.8 bps with healthy route flexibility.'],
+      ['$100k notional', 'Median impact rises to 11.8 bps, with long-tail pairs contributing most of the deterioration.'],
+      ['$500k notional', 'Execution fragmentation becomes necessary on Base and Arbitrum to remain below 38 bps.']
+    ];
+
+    const opsReadiness = [
+      ['Delegated agent wallets', 'All delegated execution wallets are valid and passing policy constraints.'],
+      ['Indexing lag', 'Median data freshness is 7.2s, with Solana enrichment trailing by 1.4s during burst windows.'],
+      ['Autonomous failover', 'Route substitution thresholds are armed for all major pairs and in passive mode for long-tail assets.']
+    ];
+
+    const depthSummary = [
+      { cluster: 'ETH majors', mid: '$3,842', bids: '$18.3M', asks: '$16.9M', imbalance: '+7.6%', alert: 'stable', cls: 'success' },
+      { cluster: 'BTC wrappers', mid: '$68,440', bids: '$12.4M', asks: '$13.8M', imbalance: '-10.1%', alert: 'watch', cls: 'warning' },
+      { cluster: 'SOL momentum', mid: '$171.22', bids: '$9.6M', asks: '$8.8M', imbalance: '+8.4%', alert: 'stable', cls: 'success' },
+      { cluster: 'Arb long tail', mid: '$1.08', bids: '$2.1M', asks: '$4.4M', imbalance: '-35.8%', alert: 'fragile', cls: 'danger' },
+      { cluster: 'Base growth', mid: '$2.44', bids: '$4.7M', asks: '$5.1M', imbalance: '-4.3%', alert: 'watch', cls: 'warning' }
+    ];
+
+    const depthNotes = [
+      ['Bid wall', 'A dense bid ladder in ETH majors sits 18–32 bps below mid, improving downside execution confidence.'],
+      ['Ask gap', 'Arbitrum long-tail assets exhibit a sparse ask shelf after the first two levels, increasing reversal fragility.'],
+      ['Venue skew', 'Solana venues remain comparatively balanced, but concentration is shifting toward two primary routers.']
+    ];
+
+    const alerts = [
+      { severity: 'danger', title: 'ARB/USDC depth cliff detected on Camelot', time: '2m ago', text: 'Near-touch bid liquidity fell 23% after two LP wallets pulled inventory. Route substitution recommended for size above $60k.' },
+      { severity: 'warning', title: 'cbBTC/USDC spread expansion on Base', time: '8m ago', text: 'Effective spread widened from 7.4 bps to 9.7 bps during a volatile BTC move. Monitor before scheduling autonomous rebalancing.' },
+      { severity: 'info', title: 'SOL/USDC route latency normalization', time: '11m ago', text: 'Phoenix fallback latency returned to baseline, restoring high-confidence route redundancy for medium-size execution.' },
+      { severity: 'danger', title: 'JUP/USDC slippage anomaly persists', time: '17m ago', text: 'Slippage Predictor flagged nonlinear impact above $75k. Existing route templates should use slice-and-rest logic.' },
+      { severity: 'warning', title: 'WBTC/USDC ask imbalance on Curve', time: '26m ago', text: 'Ask-side support remains healthy, but bid replenishment is lagging and may elevate impact during downside pressure.' }
+    ];
+
+    const escalations = [
+      ['Critical route override', 'Enable alternate routing for ARB/USDC and cap autonomous order size to $50k until depth recovers.'],
+      ['Protective slicing', 'Apply 5-step slicing for JUP/USDC and pause single-shot execution templates.'],
+      ['Venue watchlist', 'Promote Camelot and Meteora long-tail pools into enhanced monitoring for the next 6 hours.']
+    ];
+
+    const triggers = [
+      ['LP concentration', '31% of alerts'],
+      ['Spread expansion', '24% of alerts'],
+      ['Latency or RPC degradation', '18% of alerts'],
+      ['Cross-venue depth mismatch', '15% of alerts']
+    ];
+
+    const impactRadius = [
+      ['Critical incidents', 'Average 3.6 pairs and 2.1 venues exposed per event.'],
+      ['Warnings', 'Average 1.8 pairs and 1.4 venues exposed; typically recover without operator action.'],
+      ['Informational events', 'Usually isolated to fallback path quality and indexing freshness.']
+    ];
+
+    const sla = [
+      ['Critical', 'Median response 38s • auto-reroute armed'],
+      ['Warning', 'Median response 2m 14s • queued for operator review'],
+      ['Info', 'Median response 5m 09s • logged for trend scoring']
+    ];
+
+    const routes = [
+      { path: 'ETH/USDC • Uniswap v3 → 1inch fallback', score: 94, latency: '148ms', reliability: '99.2%', slip: '7.8 bps', call: 'Preferred', cls: 'success', depth: '$26.1M', fragmentation: 'low', cost: '$0.004' },
+      { path: 'SOL/USDC • Orca → Phoenix', score: 91, latency: '93ms', reliability: '98.7%', slip: '8.9 bps', call: 'Preferred', cls: 'success', depth: '$22.8M', fragmentation: 'low', cost: '$0.002' },
+      { path: 'ETH/DAI • Balancer → CoW Swap', score: 87, latency: '212ms', reliability: '97.9%', slip: '10.7 bps', call: 'Viable', cls: 'info', depth: '$13.6M', fragmentation: 'medium', cost: '$0.006' },
+      { path: 'cbBTC/USDC • Aerodrome → Uniswap', score: 79, latency: '241ms', reliability: '96.4%', slip: '15.8 bps', call: 'Watch', cls: 'warning', depth: '$9.7M', fragmentation: 'medium', cost: '$0.007' },
+      { path: 'ARB/USDC • Camelot → Sushi', score: 62, latency: '286ms', reliability: '91.3%', slip: '27.1 bps', call: 'Avoid size', cls: 'danger', depth: '$4.9M', fragmentation: 'high', cost: '$0.009' }
+    ];
+
+    const venueRanking = [
+      ['Uniswap v3', 'Highest consistency in spread stability and fallback route quality across majors.'],
+      ['Orca', 'Strong latency and resilient executable depth for SOL-denominated flow.'],
+      ['Balancer', 'Solid secondary venue where pool design dampens short-term spread shocks.']
+    ];
+
+    const failureModes = [
+      ['Single venue dependency', 'Top long-tail degradation driver when a primary pool loses concentrated LP support.'],
+      ['Asymmetric books', 'Ask-side or bid-side vacuums create sudden impact spikes during directional flow.'],
+      ['Latency divergence', 'When fallback routes exceed threshold latency, effective route quality drops sharply.']
+    ];
+
+    const routerGuidance = [
+      ['Default behavior', 'Use top-ranked routes for majors until spread expansion exceeds 2σ over 7d median.'],
+      ['Adaptive behavior', 'For watchlisted assets, split notional across primary and secondary venues when fragmentation score rises.'],
+      ['Protective behavior', 'Disable autonomous routes flagged as “Avoid size” until two consecutive healthy refreshes are observed.']
+    ];
+
+    const historyRows = [
+      ['2026-05-10', 84, '13.1 bps', 7, 'ETH/USDC', 'Post-volatility recovery with elevated spreads'],
+      ['2026-05-11', 86, '12.6 bps', 5, 'SOL/USDC', 'Solana route resilience improved'],
+      ['2026-05-12', 88, '11.9 bps', 5, 'ETH/DAI', 'Cross-chain depth stabilized'],
+      ['2026-05-13', 87, '12.1 bps', 6, 'ETH/USDC', 'Minor BTC-led spread expansion'],
+      ['2026-05-14', 89, '11.4 bps', 4, 'SOL/USDC', 'Best overall routing day this period'],
+      ['2026-05-15', 85, '13.4 bps', 8, 'ETH/USDC', 'Long-tail fragility cluster emerged'],
+      ['2026-05-16', 82, '14.8 bps', 9, 'cbBTC/USDC', 'BTC wrappers lagged in depth recovery'],
+      ['2026-05-17', 81, '15.2 bps', 11, 'ETH/USDC', 'Concentration and latency combined'],
+      ['2026-05-18', 83, '14.0 bps', 8, 'SOL/USDC', 'Fallback path normalization started'],
+      ['2026-05-19', 86, '12.7 bps', 6, 'ETH/DAI', 'Venue diversification aided recovery'],
+      ['2026-05-20', 88, '11.8 bps', 5, 'ETH/USDC', 'Majors regained balanced depth'],
+      ['2026-05-21', 89, '11.6 bps', 5, 'SOL/USDC', 'Strong route reliability'],
+      ['2026-05-22', 87, '12.0 bps', 6, 'ETH/USDC', 'Arbitrum long-tail still weak'],
+      ['2026-05-23', 88, '11.8 bps', 6, 'ETH/USDC', 'Current day baseline']
+    ];
+
+    const historyNotes = [
+      ['Regime shift', 'The weakest interval in the 14-day window correlated with LP concentration and fallback latency spikes rather than broad market illiquidity.'],
+      ['Recovery profile', 'Major pairs usually recover spread quality first; long-tail assets lag by 1–2 sessions.'],
+      ['Model utility', 'mimo-v2.5pro interventions were most valuable during clustered critical incidents where route override confidence mattered.']
+    ];
+
+    const trends = [
+      ['Ethereum', 'Most stable depth profile and best venue redundancy across large notionals.'],
+      ['Solana', 'Fastest route recovery after temporary latency dislocation; slightly more router concentration risk.'],
+      ['Base', 'Improving TVL but quality remains sensitive to single venue degradation in wrapper pairs.'],
+      ['Arbitrum', 'Long-tail ecosystem still exhibits the highest fragility event density in this sample.']
+    ];
+
+    function renderBoard(chain = 'all') {
+      const tbody = document.getElementById('liquidityTableBody');
+      tbody.innerHTML = '';
+      liquidityRows
+        .filter(row => chain === 'all' || row.chain === chain)
+        .forEach(row => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${row.pair}</td>
+            <td>${row.chain}</td>
+            <td>${row.venue}</td>
+            <td>${row.tvl}</td>
+            <td>${row.spread}</td>
+            <td>${row.slip}</td>
+            <td>${row.depth}</td>
+            <td><span class="badge ${row.statusClass}">${row.status}</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+      fillMiniList('insightList', insights);
+      fillMiniList('concentrationList', concentrationRisk);
+      fillMiniList('slippageList', slippageBands);
+      fillMiniList('opsList', opsReadiness);
+    }
+
+    function fillMiniList(id, items) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      items.forEach(([title, text]) => {
+        const node = document.createElement('div');
+        node.className = 'mini-item';
+        node.innerHTML = `<strong>${title}</strong><p>${text}</p>`;
+        el.appendChild(node);
+      });
+    }
+
+    function renderDepth() {
+      const depthChart = document.getElementById('depthChart');
+      depthChart.querySelectorAll('.depth-bar').forEach(el => el.remove());
+      const bars = [
+        { side: 'bid', y: 36, w: 34 }, { side: 'ask', y: 36, w: 30 },
+        { side: 'bid', y: 76, w: 48 }, { side: 'ask', y: 76, w: 38 },
+        { side: 'bid', y: 116, w: 64 }, { side: 'ask', y: 116, w: 44 },
+        { side: 'bid', y: 156, w: 72 }, { side: 'ask', y: 156, w: 58 },
+        { side: 'bid', y: 196, w: 54 }, { side: 'ask', y: 196, w: 68 },
+        { side: 'bid', y: 236, w: 42 }, { side: 'ask', y: 236, w: 74 },
+        { side: 'bid', y: 276, w: 28 }, { side: 'ask', y: 276, w: 82 }
+      ];
+      bars.forEach(bar => {
+        const el = document.createElement('div');
+        el.className = `depth-bar ${bar.side}`;
+        el.style.top = `${bar.y}px`;
+        el.style.width = `${bar.w}%`;
+        depthChart.appendChild(el);
+      });
+
+      const heatData = [
+        ['UNI', 86], ['Curve', 74], ['Balancer', 81], ['Orca', 88], ['Phoenix', 79], ['Aero', 69], ['Camelot', 54],
+        ['Meteora', 57], ['Jupiter', 76], ['Sushi', 62], ['CoW', 71], ['1inch', 83], ['Lifinity', 66], ['Raydium', 73]
+      ];
+      const heatGrid = document.getElementById('heatGrid');
+      heatGrid.innerHTML = '';
+      heatData.forEach(([name, score]) => {
+        const cell = document.createElement('div');
+        const alpha = Math.max(0.18, score / 100);
+        cell.className = 'heat-cell';
+        cell.style.background = `linear-gradient(180deg, rgba(34,197,94,${alpha * 0.2}), rgba(34,197,94,${alpha * 0.65}))`;
+        cell.innerHTML = `<span>${name}</span><strong>${score}</strong>`;
+        heatGrid.appendChild(cell);
+      });
+
+      const tbody = document.getElementById('depthTableBody');
+      tbody.innerHTML = '';
+      depthSummary.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.cluster}</td>
+          <td>${row.mid}</td>
+          <td>${row.bids}</td>
+          <td>${row.asks}</td>
+          <td class="${row.imbalance.startsWith('-') ? 'down' : 'up'}">${row.imbalance}</td>
+          <td><span class="badge ${row.cls}">${row.alert}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      fillMiniList('depthNotes', depthNotes);
+    }
+
+    function renderAlerts() {
+      const feed = document.getElementById('alertsFeed');
+      feed.innerHTML = '';
+      alerts.forEach(a => {
+        const item = document.createElement('div');
+        item.className = `alert-item ${a.severity}`;
+        item.innerHTML = `
+          <div class="row">
+            <h4>${a.title}</h4>
+            <span class="badge ${a.severity}">${a.time}</span>
+          </div>
+          <p>${a.text}</p>
+        `;
+        feed.appendChild(item);
+      });
+      fillMiniList('escalationList', escalations);
+      fillMiniList('triggerList', triggers);
+      fillMiniList('impactList', impactRadius);
+      fillMiniList('slaList', sla);
+    }
+
+    function renderRoutes() {
+      const rail = document.getElementById('routeRail');
+      const tbody = document.getElementById('routeTableBody');
+      rail.innerHTML = '';
+      tbody.innerHTML = '';
+      routes.forEach(route => {
+        const div = document.createElement('div');
+        div.className = 'route-item';
+        div.innerHTML = `
+          <div class="route-top">
+            <div>
+              <div class="route-path">${route.path}</div>
+              <div class="tiny muted">Depth ${route.depth} • Fragmentation ${route.fragmentation} • Cost ${route.cost}</div>
+            </div>
+            <span class="badge ${route.cls}">${route.score}/100</span>
+          </div>
+          <div class="score-bar"><span style="width:${route.score}%"></span></div>
+          <div class="route-stats">
+            <span>Latency: ${route.latency}</span>
+            <span>Reliability: ${route.reliability}</span>
+            <span>Slip: ${route.slip}</span>
+            <span>Agent call: ${route.call}</span>
+          </div>
+        `;
+        rail.appendChild(div);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${route.path}</td>
+          <td>${route.score}</td>
+          <td>${route.latency}</td>
+          <td>${route.reliability}</td>
+          <td>${route.slip}</td>
+          <td><span class="badge ${route.cls}">${route.call}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      fillMiniList('venueRankList', venueRanking);
+      fillMiniList('failureModes', failureModes);
+      fillMiniList('routerGuidance', routerGuidance);
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      tbody.innerHTML = '';
+      historyRows.forEach(([date, score, spread, events, winRoute, comment]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${date}</td>
+          <td>${score}</td>
+          <td>${spread}</td>
+          <td>${events}</td>
+          <td>${winRoute}</td>
+          <td>${comment}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      fillMiniList('historyNotes', historyNotes);
+      fillMiniList('trendList', trends);
+
+      const svg = document.getElementById('historySvg');
+      const values = historyRows.map(r => r[1]);
+      const max = 95;
+      const min = 76;
+      const w = 900;
+      const h = 320;
+      const points = values.map((v, i) => {
+        const x = 40 + (i * (w - 80) / (values.length - 1));
+        const y = h - 30 - ((v - min) / (max - min)) * (h - 60);
+        return [x, y];
+      });
+      const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
+      const area = `${path} L ${points[points.length - 1][0]} ${h - 20} L ${points[0][0]} ${h - 20} Z`;
+      const labels = historyRows.map(r => r[0].slice(5));
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="fillGreen" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="rgba(34,197,94,0.42)"/>
+            <stop offset="100%" stop-color="rgba(34,197,94,0.03)"/>
+          </linearGradient>
+        </defs>
+        <path d="${area}" fill="url(#fillGreen)"></path>
+        <path d="${path}" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+        ${points.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#050A05" stroke="#22C55E" stroke-width="2"></circle><text x="${p[0]}" y="${h - 6}" text-anchor="middle" fill="#94A3B8" font-size="10" font-family="ui-monospace, monospace">${labels[i]}</text>`).join('')}
+        ${[80,85,90,95].map(v => {
+          const y = h - 30 - ((v - min) / (max - min)) * (h - 60);
+          return `<line x1="40" y1="${y}" x2="860" y2="${y}" stroke="rgba(255,255,255,0.05)"/><text x="10" y="${y + 4}" fill="#94A3B8" font-size="10" font-family="ui-monospace, monospace">${v}</text>`;
+        }).join('')}
+      `;
+    }
+
+    function switchPage(pageKey) {
+      document.querySelectorAll('.nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageKey));
+      document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+      document.getElementById(`page-${pageKey}`).classList.add('active');
+      document.getElementById('page-title').textContent = pageMeta[pageKey].title;
+      document.getElementById('page-description').textContent = pageMeta[pageKey].description;
+    }
+
+    function simulateUpdate() {
+      const liquidity = 425 + Math.random() * 8;
+      const spread = 11 + Math.random() * 1.8;
+      const fragility = 4 + Math.floor(Math.random() * 4);
+      const uptime = 99.5 + Math.random() * 0.4;
+      document.getElementById('metricLiquidity').textContent = `$${liquidity.toFixed(1)}M`;
+      document.getElementById('metricSpread').textContent = `${spread.toFixed(1)} bps`;
+      document.getElementById('metricFragility').textContent = String(fragility);
+      document.getElementById('metricUptime').textContent = `${uptime.toFixed(1)}%`;
+      window.lastRefresh = Date.now();
+      updateRefreshText();
+    }
+
+    function updateRefreshText() {
+      const diff = Math.floor((Date.now() - window.lastRefresh) / 1000);
+      const minutes = Math.floor(diff / 60);
+      const seconds = diff % 60;
+      document.getElementById('refresh-indicator').textContent = `Live refresh: ${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')} ago`;
+    }
+
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => switchPage(btn.dataset.page));
+    });
+
+    document.getElementById('chainFilter').addEventListener('change', (e) => {
+      renderBoard(e.target.value);
+    });
+
+    document.getElementById('simulateBtn').addEventListener('click', simulateUpdate);
+
+    window.lastRefresh = Date.now();
+    setInterval(updateRefreshText, 1000);
+    setInterval(simulateUpdate, 30000);
+
+    renderBoard();
+    renderDepth();
+    renderAlerts();
+    renderRoutes();
+    renderHistory();
+    updateRefreshText();
+  </script>
+</body>
+</html>
